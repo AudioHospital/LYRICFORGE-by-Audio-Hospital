@@ -53,7 +53,7 @@
   // One generation at a time; real states only.
   async function run(body, disc) {
     if (busy) return toast('A generation is already running.', true), null;
-    if (!Api.user) { toast(Api.ready ? 'Sign in first — generations are counted per account.' : 'This copy is not connected to its server yet. See Settings.', true); location.hash = '#/settings'; return null; }
+    if (!Api.user) { try { await Api.ensure(); } catch (e) { toast(e.message, true); location.hash = '#/settings'; return null; } }
     const started = Date.now(), text = h('span', {}, 'Sent. Waiting for the writing engine…'), bar = h('div', { class: 'cutting', role: 'status' }, h('i'), text);
     document.body.append(bar); document.body.classList.add('busy'); disc?.cutting(true);
     const timer = setInterval(() => { text.textContent = `Writing… ${Math.round((Date.now() - started) / 1000)}s`; }, 1000);
@@ -69,8 +69,8 @@
   async function save(note) {
     clearTimeout(saveTimer);
     if (!S.song.lyrics.trim()) return toast('There is nothing to save yet.', true);
-    if (!Api.user) return toast('Your draft is kept on this device. Sign in to save it to your library.', true);
     try {
+      if (!Api.user) await Api.ensure();
       const sent = row();
       const saved = S.song.id ? await Api.update(S.song.id, { title: sent.title, lyrics: sent.lyrics }) : await Api.create(sent);
       if (!saved) { S.song.id = null; throw new Error('That project no longer exists. Press Save again to keep a new copy.'); }
@@ -278,7 +278,9 @@
       const usage = h('p', { class: 'fine' }, '');
       const box = h('div', { class: 'sheet' }, stage('Settings', Api.user ? 'Your account' : 'Sign in'));
       if (!Api.ready) box.append(empty('Server not connected', 'The owner of this copy needs to fill in config.js. The steps are in README.md. Writing by hand, rhyme analysis and exports already work.', h('button', { onclick: () => openSongBlank() }, 'Write by hand')));
-      else if (!Api.user) {
+      else if (!Api.user || Api.guest) {
+        if (Api.guest) box.append(h('p', {}, 'You are using LYRICFORGE as a guest. Your songs are saved on this device. Add an email and password to keep them and open them anywhere.'));
+        else box.append(h('p', {}, 'No account needed to write. Just start a song. Make an account only when you want your songs on every device.'), h('a', { class: 'btn hot', href: '#/create' }, 'Start writing'));
         const email = h('input', { type: 'email', required: true, autocomplete: 'email', placeholder: 'Email' }), pass = h('input', { type: 'password', required: true, minlength: 8, autocomplete: 'current-password', placeholder: 'Password (8+ characters)' });
         const adult = h('input', { type: 'checkbox' });
         const act = (fn) => async () => { try { await fn(); } catch (e) { toast(e.message, true); } };
@@ -288,7 +290,8 @@
             h('button', { type: 'button', onclick: act(async () => {
               if (!adult.checked) throw new Error('Confirm you are 18+ and accept the terms to register.');
               if (!email.checkValidity() || pass.value.length < 8) throw new Error('Enter a valid email and a password of 8 or more characters.');
-              if (await Api.signUp(email.value, pass.value)) { toast('Account created.'); location.hash = '#/create'; } else toast('Check your email to confirm the account, then sign in.'); }) }, 'Register'),
+              if (Api.guest) { if (await Api.upgrade(email.value, pass.value)) { toast('Saved. Your songs are now on your account.'); render(); } else toast('Check your email to confirm it. Your songs stay safe meanwhile.'); return; }
+              if (await Api.signUp(email.value, pass.value)) { toast('Account created.'); location.hash = '#/create'; } else toast('Check your email to confirm the account, then sign in.'); }) }, Api.guest ? 'Keep my songs' : 'Register'),
             h('button', { type: 'button', onclick: act(async () => { if (!email.value || !email.checkValidity()) throw new Error('Enter your email first.'); await Api.recover(email.value); toast('If that account exists, a reset link is on its way.'); }) }, 'Forgot password'))));
       } else {
         const pass = h('input', { type: 'password', minlength: 8, required: true, autocomplete: 'new-password', placeholder: 'New password' });
@@ -337,7 +340,7 @@
         else paint(projects, box);
       } catch (e) { box.replaceChildren(empty('Could not load your projects', e.message, h('button', { onclick: load }, 'Try again'))); }
     };
-    if (!Api.user) box.replaceChildren(empty('Sign in to see your songs', 'Saved projects are private to your account.', h('a', { class: 'btn hot', href: '#/settings' }, 'Sign in')));
+    if (!Api.user) box.replaceChildren(empty('No saved songs yet', 'Songs you save appear here. No account needed to start.', h('a', { class: 'btn hot', href: '#/create' }, 'Create a song'), h('a', { class: 'btn', href: '#/settings' }, 'Sign in')));
     else load();
     return h('div', { class: 'sheet wider' }, stage(kicker, title), box);
   }

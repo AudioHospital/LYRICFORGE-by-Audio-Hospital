@@ -4,8 +4,8 @@
   const trim = (u) => (u || '').replace(/\/$/, '');
   const ready = !!(cfg.supabaseUrl && cfg.supabaseAnonKey && cfg.apiUrl);
   const store = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-  let session = store.get(KEY), refreshing = null;
-  const keep = (s) => { session = s && s.access_token ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + (s.expires_in || 3600) * 1000, email: s.user?.email || s.email || session?.email } : null; store.set(KEY, session); };
+  let session = store.get(KEY), refreshing = null, guesting = null;
+  const keep = (s) => { session = s && s.access_token ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + (s.expires_in || 3600) * 1000, email: s.user?.email || s.email || session?.email, anon: s.user ? !!s.user.is_anonymous : (s.anon ?? !!session?.anon) } : null; store.set(KEY, session); };
 
   async function call(url, { method = 'GET', headers = {}, body, timeout = 20000 } = {}) {
     if (!ready) throw new Error('This copy of LYRICFORGE is not connected to its server yet.');
@@ -36,8 +36,25 @@
       if (!p.get('access_token')) return null;
       keep({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') });
       const type = p.get('type'); history.replaceState(null, '', location.pathname + '#/settings');
-      auth('user', null, 'GET', session.access_token).then((u) => { session.email = u.email; store.set(KEY, session); });
+      auth('user', null, 'GET', session.access_token).then((u) => { session.email = u.email; session.anon = !!u.is_anonymous; store.set(KEY, session); });
       return type || 'signup';
+    },
+    // Guest accounts: a real Supabase user with no email, so nobody has to register before using the app.
+    get guest() { return !!(session && session.anon); },
+    async ensure() {
+      if (session) return session;
+      if (!ready) throw new Error('This copy of LYRICFORGE is not connected to its server yet.');
+      guesting = guesting || auth('signup', {}).then(keep, (e) => { throw new Error(/anonymous/i.test(e.message) ? 'Guest access is switched off. Turn on "Allow anonymous sign-ins" in Supabase, or sign in.' : e.message); }).finally(() => { guesting = null; });
+      await guesting;
+      return session;
+    },
+    // Turn the current guest into a full account; songs stay attached because the user id does not change.
+    async upgrade(email, password) {
+      const t = await token();
+      await auth('user?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email, password }, 'PUT', t);
+      const u = await auth('user', null, 'GET', t);
+      session.email = u.email || email; session.anon = !!u.is_anonymous; store.set(KEY, session);
+      return !session.anon; // false = a confirmation email is still pending
     },
     async signUp(email, password) { const d = await auth('signup?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email, password }); if (d.access_token) keep(d); return !!d.access_token; },
     async signIn(email, password) { keep(await auth('token?grant_type=password', { email, password })); },
