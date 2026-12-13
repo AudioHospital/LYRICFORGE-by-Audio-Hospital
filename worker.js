@@ -30,7 +30,7 @@ export default {
   }
 };
 
-const svc = (env) => ({ apikey: env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`, 'Content-Type': 'application/json' });
+const svc = (env) => ({ apikey: env.SUPABASE_SERVICE_KEY, ...(env.SUPABASE_SERVICE_KEY.startsWith("sb_") ? {} : { Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}` }), 'Content-Type': 'application/json' });
 async function rpc(env, name, args) {
   const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: svc(env), body: JSON.stringify(args || {}) });
   if (!r.ok) { console.error(name, r.status, await r.text()); throw new Fail(503, 'The database is unavailable. Try again shortly.'); }

@@ -3,8 +3,8 @@ main = "worker.js"
 compatibility_date = "2026-09-01"
 
 [vars]
-ALLOWED_ORIGINS = "https://YOURNAME.github.io"
-SUPABASE_URL = "https://YOURPROJECT.supabase.co"
+ALLOWED_ORIGINS = "https://audiohospital.github.io"
+SUPABASE_URL = "https://znwpetmoewkdmwbzxdaj.supabase.co"
 TIMEOUT_MS = "60000"
 PAID_GEMINI = "false"
 # Secrets (never in this file):  npx wrangler secret put GEMINI_API_KEY

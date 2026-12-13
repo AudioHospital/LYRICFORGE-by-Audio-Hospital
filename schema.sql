@@ -120,3 +120,7 @@ grant execute on function public.begin_generation(uuid,text,jsonb), public.finis
 
 -- After you register in the app, make yourself admin:
 -- update public.profiles set is_admin = true where email = 'you@example.com';
+
+-- New Supabase projects do not expose tables automatically.
+grant select, insert, update, delete on public.projects to authenticated;
+grant select on public.profiles, public.generations to authenticated;
