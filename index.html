@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LYRICFORGE by Audio Hospital</title>
+<meta name="description" content="From raw thought to lyrical form. An AI-assisted songwriting instrument.">
+<meta name="theme-color" content="#0c0c0e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#view" onclick="event.preventDefault();document.getElementById('view').focus()">Skip to content</a>
+<header class="top">
+  <a class="brand" href="#/home"><img src="icon.svg" alt="" width="34" height="34"><span>LYRICFORGE<small>by Audio Hospital</small></span></a>
+  <nav aria-label="Main">
+    <a href="#/home">Home</a><a href="#/create">Create Lyrics</a><a href="#/projects">Song Projects</a><a href="#/refinery">Lyric Refinery</a><a href="#/hooks">Hook Studio</a><a href="#/library">My Library</a><a href="#/settings">Settings</a>
+  </nav>
+  <a class="btn hot new" href="#/create">Create new song</a>
+</header>
+<main id="view" tabindex="-1"></main>
+<div id="toasts" aria-live="polite"></div>
+<noscript><p>LYRICFORGE needs JavaScript.</p></noscript>
+<script src="config.js"></script><script src="lyric.js"></script><script src="disc.js"></script><script src="export.js"></script><script src="api.js"></script><script src="app.js"></script>
+</body>
+</html>
