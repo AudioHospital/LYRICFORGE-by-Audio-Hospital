@@ -40,8 +40,9 @@ async function rpc(env, name, args) {
 async function who(request, env) {
   const token = request.headers.get('Authorization') || '';
   if (!token.startsWith('Bearer ')) throw new Fail(401, 'Sign in to continue.');
-  const r = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: token } });
-  if (!r.ok) throw new Fail(401, 'Your session expired. Sign in again.');
+  // Verify the user's token with the public key (a secret key does not reliably accept a user JWT).
+  const r = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: env.SUPABASE_ANON_KEY || env.SUPABASE_SERVICE_KEY, Authorization: token } });
+  if (!r.ok) { console.error('auth check failed', r.status, (await r.text()).slice(0, 200)); throw new Fail(401, 'Your session expired. Sign in again.'); }
   return r.json();
 }
 
